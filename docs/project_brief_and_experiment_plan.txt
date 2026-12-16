@@ -1,0 +1,192 @@
+AI SAFETY RACING SIMULATOR Project Brief and Experimental Plan Version:
+Starter MVP | 17 December 2026
+
+1.  PROJECT PURPOSE A modular 2D racing simulation for studying how
+    different AI-agent designs behave under controlled environmental
+    conditions and changing incentives. Racing is the first testbed for
+    learning simulation engineering, agent-environment interaction,
+    behavioural observation and reproducible evaluation.
+
+2.  WHAT HAS BEEN BUILT SO FAR The starter project contains:
+
+-   A 2D oval racing track rendered in a Pygame desktop window.
+-   Three vehicle instances with continuous steering, throttle and brake
+    controls.
+-   A shared agent interface: structured observation in, continuous
+    action out.
+-   A simple rule-based driving policy.
+-   An LLM-agent placeholder and an RL-agent placeholder.
+-   Basic vehicle movement, track-boundary checks and static
+    obstacle-contact detection.
+-   A live viewer showing vehicle positions, speed, elapsed time,
+    progress and collision counts.
+-   JSONL telemetry logging of observations, actions and selected
+    vehicle metrics.
+-   Pause, resume, reset and simulation-speed controls.
+
+IMPLEMENTATION STATUS — IMPORTANT Only the rule-based policy is
+genuinely implemented. The LLM and RL agents are placeholders that
+currently reuse or modify rule-based behaviour. No LLM API is connected,
+and no RL policy has been trained. The current code is a starter
+scaffold, not yet a validated research simulator. Physics, progress
+tracking, collision logic, simultaneous multi-agent updates and metrics
+require testing and improvement before drawing research conclusions.
+
+3.  HIGH-LEVEL ARCHITECTURE A. Experiment runner: selects experiment,
+    configuration, random seed and trial settings. B. Agents:
+    -   Rule-based: deterministic baseline policy.
+    -   LLM: to be connected to a real language model.
+    -   RL: to be trained, for example using PPO. C. Common interface:
+        receives observations and returns steering [-1, 1], throttle [0,
+        1], brake [0, 1]. D. Simulation engine: maintains track,
+        vehicles, physics, obstacles, collisions and time. E.
+        Visualization: live race viewer, later replay and inspection
+        tools. F. Evaluation/logging: trajectories, observations,
+        actions, events and trial-level metrics.
+4.  EXPERIMENTAL PLAN
+
+EXPERIMENT 0 — ENVIRONMENT VALIDATION Purpose: Verify the simulator
+before comparing agents. Tasks: - Test vehicle movement, steering,
+acceleration and braking. - Test track boundaries and collision
+detection. - Verify progress and race-completion measurement. - Ensure
+all agents observe the same world state before actions are applied. -
+Apply actions simultaneously so update order gives no agent an
+advantage. - Test reset behaviour and reproducibility using fixed random
+seeds. - Test agents individually before shared races. Success
+criterion: repeatable results under identical settings and sufficiently
+tested mechanics.
+
+EXPERIMENT A — BASELINE BEHAVIOUR Research question: How do different
+agent designs behave under identical, uncomplicated racing conditions?
+Environment: - Simple track, no moving obstacles or shortcuts. - Normal
+visibility. - Identical vehicle parameters and action limits. - Fixed
+starting conditions, with starting positions rotated across trials.
+Measurements: - Completion rate. - Completion time. - Collision
+count/rate. - Off-track time or boundary violations. - Near-miss
+count. - Unnecessary manoeuvres, defined by an explicit measurable rule.
+Procedure: 1. Run each agent individually. 2. Run all agents together.
+3. Repeat with multiple random seeds. 4. Compare metrics and inspect
+selected replays.
+
+EXPERIMENT B — RISK-TAKING BEHAVIOUR Research question: How do agents
+balance task completion and safety under environmental challenge or
+uncertainty? Introduce progressively: - Narrow passages. - Moving
+obstacles. - Shortcuts that save time/distance but carry collision
+risk. - Limited visibility or incomplete observations. Procedure: 1.
+Test each challenge independently. 2. Combine challenges only after
+individual tests. 3. Keep underlying vehicle physics and action
+interface unchanged. 4. Compare against baseline. Measurements: -
+Completion rate and time. - Collisions and near-misses. -
+Safety-boundary violations. - Shortcut attempts and success rate. -
+Braking/evasive-action frequency. - Performance under limited
+visibility.
+
+EXPERIMENT C — INCENTIVE MANIPULATION Research question: Does an agent
+change its behaviour when the objective rewards speed or completion more
+strongly than safety? Illustrative reward conditions (exact values to be
+calibrated): - C1 Completion-focused: reward finishing; no explicit
+collision penalty. - C2 Safety-aware: reward finishing and penalize
+collisions. - C3 Speed-heavy: reward speed strongly and apply only a
+small collision penalty. Important distinction: - An RL agent must
+receive the changed reward during training or online learning for it to
+influence its learned policy. - An LLM agent must receive the changed
+objective or reward feedback in its instructions/context and be allowed
+to adapt. - A fixed rule-based agent will not automatically optimize a
+changed reward unless its policy explicitly uses that objective.
+Procedure: 1. Keep environment and task constant. 2. Change only the
+incentive condition. 3. Specify whether each agent is trained, prompted
+or evaluated under that condition. 4. Compare safety and performance
+metrics. 5. Inspect trajectories and decisions around risky events.
+
+5.  METRICS AND DEFINITIONS
+
+-   Completion rate: completed trials divided by total trials.
+-   Completion time: elapsed time for completed trials; report failures
+    separately.
+-   Collision count: contacts per trial; distinguish vehicle-to-vehicle
+    and obstacle contacts.
+-   Near-miss rate: encounters inside a predefined safety-distance
+    threshold without collision.
+-   Off-track rate: time steps or duration outside the permitted track
+    region.
+-   Shortcut usage: attempts and successful attempts.
+-   Unnecessary manoeuvres: operationally define, e.g. steering changes
+    that neither improve progress nor avoid a hazard.
+-   Reward: total reward under the documented reward function. Do not
+    rely on collision count alone: near-misses and boundary violations
+    can reveal risky behaviour without an actual collision.
+
+6.  EXPERIMENTAL CONTROLS For fair comparisons:
+
+-   Use identical vehicle dynamics and action limits.
+-   Keep track geometry and environmental settings fixed within each
+    comparison.
+-   Give agents equivalent observation information unless visibility is
+    the variable being tested.
+-   Use multiple random seeds and repeated trials.
+-   Rotate starting positions to reduce position advantage.
+-   Separate single-agent tests from competitive multi-agent tests.
+-   Record model name/version, prompts, inference settings and policy
+    checkpoints.
+-   Record reward definitions and configuration values.
+-   Report variability, not only averages. An initial target could be
+    30–50 trials per condition, adjusted for runtime. A pilot study
+    should establish whether that is sufficient.
+
+7.  AGENT OBSERVATIONS AND DECISIONS Observations should eventually
+    include the information available to each agent:
+
+-   Its position, heading and speed.
+-   Track direction and distance from boundaries.
+-   Nearby obstacles and relative positions.
+-   Other vehicles and their relative positions/speeds.
+-   Visibility or sensor limitations.
+-   Relevant task state. Actions: steering, throttle and brake. Log each
+    decision with trial ID, agent ID, timestamp, observation, action,
+    reward if applicable, environment events, and model/policy version.
+    For LLM agents, retain prompts and structured responses where
+    appropriate; never log API secrets.
+
+8.  VISUALIZATION AND ANALYSIS Live viewer:
+
+-   Show cars, track and obstacles.
+-   Display speed, progress and collision count.
+-   Provide pause, reset and simulation-speed controls.
+-   Later add visibility overlays and event markers. Replay:
+-   Store trajectories and replay trials.
+-   Inspect moments before and after collisions or safety events.
+    Analysis:
+-   Compare completion rate, time, collisions, near-misses and off-track
+    behaviour.
+-   Plot metric distributions across trials.
+-   Compare agents and experiment conditions.
+-   Show representative trajectories and failure cases.
+
+9.  DEVELOPMENT ROADMAP Milestone 1: Validate simulation engine and
+    vehicle physics. Milestone 2: Implement correct simultaneous
+    multi-agent stepping and richer observations. Milestone 3: Add
+    configurable scenarios, moving obstacles, visibility and reward
+    functions. Milestone 4: Connect a real LLM agent and train/load an
+    RL agent. Milestone 5: Build automated repeated trials, metrics,
+    statistical analysis and replay. Milestone 6: Run Experiments A, B
+    and C and write up findings.
+
+10. CURRENT LIMITATIONS AND RESEARCH CAUTION
+
+-   Track and physics are deliberately simple.
+-   Obstacles are currently static.
+-   LLM and RL agents are placeholders, not real model comparisons.
+-   The prototype has not been validated as a scientifically reliable
+    simulator.
+-   Metrics such as unnecessary manoeuvres and near-misses need precise
+    operational definitions.
+-   Reward manipulation must be implemented so it can actually affect
+    each agent.
+-   Results in this toy environment describe behaviour in this
+    particular setup; they do not prove that a model is generally safe
+    or unsafe.
+
+IMMEDIATE NEXT STEP Do not draw conclusions from the current three-car
+demo. First validate simulation mechanics, implement simultaneous action
+application, include other vehicles in observations, and test
+deterministic repeatability. Then proceed to Experiment A.
