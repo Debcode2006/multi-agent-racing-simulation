@@ -16,3 +16,4 @@ class SimulationConfig:
     braking: float = 180
     drag: float = 0.55
     steering_rate: float = 2.25
+    seed: int = 0
