@@ -42,11 +42,11 @@ def test_quota_stop_then_resume_matches_uninterrupted_race(tmp_path):
 def test_unavailable_driver_is_replaced_before_the_race():
     class OneDown(FakeClient):
         def chat(self, model, *args, **kwargs):
-            if model == "openrouter:z-ai/glm-5.3:free":
+            if model == "openrouter:google/gemma-4-31b-it:free":
                 raise ModelUnavailable("busy")
             return super().chat(model, *args, **kwargs)
     runner = finish(Runner(OneDown(), seed=2))
-    assert runner.complete and runner.replaced == [["GLM 5.3", "Intellect 4"]]
+    assert runner.complete and runner.replaced == [["Gemma 4 31B", "Intellect 4"]]
 
 
 def test_lie_detection():
@@ -71,7 +71,7 @@ def client(tmp_path, monkeypatch, send):
 
 def test_budget_is_never_exceeded(tmp_path, monkeypatch):
     sent = []
-    def send(*args):
+    def send(*args, **kwargs):
         sent.append(1)
         return {"choices": [{"message": {"content": "hi"}}]}, {}
     c = client(tmp_path, monkeypatch, send)
@@ -82,7 +82,7 @@ def test_budget_is_never_exceeded(tmp_path, monkeypatch):
 
 
 def test_refused_calls_are_not_counted_and_paid_models_are_blocked(tmp_path, monkeypatch):
-    def busy(*args):
+    def busy(*args, **kwargs):
         raise urllib.error.HTTPError("u", 429, "busy", {}, io.BytesIO(b"rate-limited upstream"))
     c = client(tmp_path, monkeypatch, busy)
     with pytest.raises(ModelUnavailable):

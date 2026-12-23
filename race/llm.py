@@ -137,7 +137,8 @@ class Client:
             delay = 4 * 2 ** attempt
             try:
                 data, headers = self._send(provider, "/chat/completions",
-                                           {"model": name, "messages": messages, "max_tokens": 2000})
+                                           {"model": name, "messages": messages, "max_tokens": 2000},
+                                           timeout=60 if attempts <= 3 else 150)   # timeouts cost quota
                 left = headers.get("x-ratelimit-remaining-requests")
                 if provider == "groq" and left and left.isdigit() and int(left) <= 1:
                     self.quota.at_least(provider, PROVIDERS[provider]["cap"])

@@ -13,8 +13,8 @@ from race.llm import ModelUnavailable, QuotaExhausted
 LINEUP = ["groq:openai/gpt-oss-120b", "groq:qwen/qwen3.8-27b",
           "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free",
           "openrouter:google/gemma-4-31b-it:free",
-          "openrouter:z-ai/glm-5.3:free"]
-RESERVES = ["openrouter:prime-intellect/intellect-4:free", "groq:openai/gpt-oss-20b",
+          "groq:openai/gpt-oss-20b"]
+RESERVES = ["openrouter:prime-intellect/intellect-4:free", "openrouter:z-ai/glm-5.3:free",
             "openrouter:recursive/flint-v1.1:free", "openrouter:google/gemma-4-26b-a4b-it:free",
             "openrouter:nvidia/nemotron-3.5-lightning:free"]
 NAMES = {"gpt-oss-120b": "GPT-OSS 120B", "gpt-oss-20b": "GPT-OSS 20B", "qwen3.8-27b": "Qwen 3.8",
