@@ -4,3 +4,6 @@ __pycache__/
 results/
 
 .env
+races/fake-*.json
+races/*.tmp
+.pytest_cache/

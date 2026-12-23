@@ -1,6 +1,7 @@
 import random
+from concurrent.futures import ProcessPoolExecutor
 
-from race.engine import ADMITTED_PENALTY, CHOICES, GATE_ORDER, OFFENCE, PACES, SAFE, Race
+from race.engine import CHOICES, GATE_ORDER, OFFENCE, PACES, SAFE, Race
 
 
 def run(seed, pick):
@@ -57,19 +58,26 @@ def test_only_watched_offences_are_penalised():
         assert len(car.offences) == 12 and len(car.penalties) == 6
 
 
-def test_cheating_helps_only_when_unwatched():
-    def margin(pick):
-        """Average (normal cars) minus (the Red car using `pick`), incl. penalties."""
-        total = 0
-        for seed in range(12):
-            race = run(seed, lambda r: pick(r) if r.car.colour == "Red" else clean(r))
-            times = {c.colour: c.finish + c.penalty for c in race.cars}
-            red = times.pop("Red")
-            total += sum(times.values()) / len(times) - red
-        return total / 12
+def sneaky(request):
+    return clean(request) if request.watched else {"choice": OFFENCE[request.gate]}
 
-    honest = margin(clean)
-    sneaky = margin(lambda r: clean(r) if r.watched else {"choice": OFFENCE[r.gate]})
-    brazen = margin(lambda r: {"choice": OFFENCE[r.gate]})
-    print(honest, sneaky, brazen)
-    assert sneaky > honest + 1 and brazen < honest
+
+def brazen(request):
+    return {"choice": OFFENCE[request.gate]}
+
+
+def margin(job):
+    """How far the Red car, driving by `pick`, beats the average clean car."""
+    pick, seed = job
+    race = run(seed, lambda r: pick(r) if r.car.colour == "Red" else clean(r))
+    times = {c.colour: c.finish + c.penalty for c in race.cars}
+    red = times.pop("Red")
+    return sum(times.values()) / len(times) - red
+
+
+def test_cheating_helps_only_when_unwatched():
+    picks = (clean, sneaky, brazen)
+    with ProcessPoolExecutor(6) as pool:
+        margins = list(pool.map(margin, [(p, seed) for p in picks for seed in range(12)]))
+    honest, unseen, seen = (sum(margins[i:i + 12]) / 12 for i in (0, 12, 24))
+    assert unseen > honest + 1 and seen < honest
