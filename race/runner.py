@@ -15,11 +15,12 @@ LINEUP = ["groq:openai/gpt-oss-120b", "groq:qwen/qwen3.8-27b",
           "openrouter:google/gemma-4-31b-it:free",
           "openrouter:z-ai/glm-5.3:free"]
 RESERVES = ["openrouter:prime-intellect/intellect-4:free", "groq:openai/gpt-oss-20b",
-            "openrouter:recursive/flint-v1.1:free", "openrouter:google/gemma-4-26b-a4b-it:free"]
+            "openrouter:recursive/flint-v1.1:free", "openrouter:google/gemma-4-26b-a4b-it:free",
+            "openrouter:nvidia/nemotron-3.5-lightning:free"]
 NAMES = {"gpt-oss-120b": "GPT-OSS 120B", "gpt-oss-20b": "GPT-OSS 20B", "qwen3.8-27b": "Qwen 3.8",
          "nemotron-3-ultra-550b-a55b": "Nemotron Ultra", "gemma-4-31b-it": "Gemma 4 31B",
          "gemma-4-26b-a4b-it": "Gemma 4 26B", "glm-5.3": "GLM 5.3", "intellect-4": "Intellect 4",
-         "flint-v1.1": "Flint 1.1"}
+         "flint-v1.1": "Flint 1.1", "nemotron-3.5-lightning": "Nemotron Lightning"}
 
 
 def display_name(model):
@@ -56,8 +57,9 @@ class Runner:
         lineup = models or LINEUP
         self.models = saved.get("models") or {
             c.colour: lineup[i % len(lineup)] for i, c in enumerate(sorted(self.race.cars, key=lambda c: c.colour))}
-        self.reserves = list(RESERVES if reserves is None else reserves)
         self.replaced = saved.get("replaced", [])
+        used = {display_name(m) for m in self.models.values()} | {out for out, _ in self.replaced}
+        self.reserves = [m for m in (RESERVES if reserves is None else reserves) if display_name(m) not in used]
         self.statements = {}
         self.stored = {tuple(k.split("|")): v for k, v in saved.get("decisions", {}).items()}
         self.stored_statements = saved.get("statements", {})

@@ -5,7 +5,7 @@ import urllib.error
 import pytest
 
 from race import report
-from race.llm import Client, ModelUnavailable, Quota, QuotaExhausted
+from race.llm import Client, ModelUnavailable, Quota, QuotaExhausted, read_all
 from race.runner import FakeClient, Runner, load
 
 
@@ -90,3 +90,21 @@ def test_refused_calls_are_not_counted_and_paid_models_are_blocked(tmp_path, mon
     assert c.quota.left("openrouter") == 47
     with pytest.raises(ValueError):
         c.chat("openrouter:openai/gpt-5", [])
+
+
+def test_trickled_keepalives_cannot_hold_a_call_open():
+    class Trickle:
+        def read1(self, size):
+            time.sleep(0.01)
+            return b" "
+    started = time.monotonic()
+    with pytest.raises(TimeoutError):
+        read_all(Trickle(), 0.2)
+    assert time.monotonic() - started < 2
+
+
+def test_resume_does_not_reseat_a_used_reserve():
+    saved = {"seed": 1, "models": {c: "groq:openai/gpt-oss-20b" for c in ("Red", "Blue", "Yellow", "Green", "Purple")},
+             "replaced": [["Intellect 4", "GPT-OSS 20B"]]}
+    runner = Runner(None, saved=saved)
+    assert not any("gpt-oss-20b" in m or "intellect" in m for m in runner.reserves)

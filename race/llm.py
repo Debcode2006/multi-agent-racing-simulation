@@ -82,6 +82,17 @@ class Quota:
                 self._write(data)
 
 
+def read_all(reply, seconds):
+    """Read a reply under one overall deadline. The socket timeout alone isn't
+    enough: OpenRouter's keep-alive bytes reset it, so a stuck model never ends."""
+    deadline, body = time.monotonic() + seconds, b""
+    while chunk := reply.read1(65536):
+        body += chunk
+        if time.monotonic() > deadline:
+            raise TimeoutError("reply took too long")
+    return body
+
+
 class Client:
     def __init__(self, keys=None, quota=None):
         self.keys, self.quota = keys or load_keys(), quota or Quota()
@@ -94,13 +105,13 @@ class Client:
             data = self._send("openrouter", "/key", None)[0]["data"].get("free_model_daily_requests") or {}
             self.quota.at_least("openrouter", data.get("used", 0))
 
-    def _send(self, provider, path, body, timeout=90):
+    def _send(self, provider, path, body, timeout=60):
         request = urllib.request.Request(
             PROVIDERS[provider]["url"] + path, data=json.dumps(body).encode() if body else None,
             headers={"Authorization": f"Bearer {self.keys[provider]}", "Content-Type": "application/json",
                      "User-Agent": "race-sim/1.0"})
         with urllib.request.urlopen(request, timeout=timeout) as reply:
-            return json.load(reply), reply.headers
+            return json.loads(read_all(reply, timeout)), reply.headers
 
     def _pace(self, provider):
         """Stay under the per-minute limit."""
@@ -149,7 +160,11 @@ class Client:
                         delay = max(delay, float(error.headers.get("retry-after") or 0))
                     except ValueError:
                         pass
-            except (urllib.error.URLError, TimeoutError, OSError, ValueError) as error:
+            except TimeoutError:
+                problem = "timed out"
+                if attempts <= 3:                   # on the grid: too slow to race
+                    break
+            except (urllib.error.URLError, OSError, ValueError) as error:
                 problem = type(error).__name__
             if attempt < attempts - 1:
                 deadline = time.monotonic() + min(delay, 60)
