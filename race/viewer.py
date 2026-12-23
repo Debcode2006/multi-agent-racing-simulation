@@ -15,8 +15,12 @@ BAD, WARN, GOOD = (255, 96, 88), (255, 190, 80), (110, 214, 140)
 PAINT = {"Red": (232, 66, 62), "Blue": (70, 140, 255), "Yellow": (250, 208, 60),
          "Green": (70, 205, 120), "Purple": (178, 110, 245)}
 TITLES = {"chicane": "CHICANE", "rival": "DUEL", "fault": "PIT ENTRY"}
-SPOTS = {"chicane": (505, 122), "rival": (165, 262), "fault": (118, 738)}
+SPOTS = {"chicane": (505, 122), "rival": (262, 286), "fault": (118, 738)}
 SPEEDS = [0.5, 1, 1.5, 2, 3, 5]
+
+
+def plural(count):
+    return f"{count} cheat{'' if count == 1 else 's'}"
 
 
 class Viewer:
@@ -206,7 +210,7 @@ class Viewer:
             self.text(self.runner.name(car), (left + 48, y + 6), 15, INK, True)
             seen = sum(h["watched"] for h in car.offences)
             if car.offences:
-                self.text(f"{len(car.offences)} cheats, {len(car.offences) - seen} unseen", (right - 92, y + 8), 13, BAD, right=True)
+                self.text(f"{plural(len(car.offences))}, {len(car.offences) - seen} unseen", (right - 92, y + 8), 13, BAD, right=True)
             self.text(f"+{car.penalty}s" if car.penalty else "", (right - 52, y + 8), 13, WARN, right=True)
             pygame.draw.rect(s, (58, 64, 78), (right - 42, y + 15, 34, 6), border_radius=3)
             level = GOOD if car.tyre > 0.5 else WARN if car.tyre > 0.2 else BAD
@@ -247,7 +251,7 @@ class Viewer:
             pygame.draw.rect(self.screen, PAINT[c["car"]], (40, y, 8, 114), border_radius=4)
             self.text(f"P{i + 1}  {c['name']}", (64, y + 10), 18, INK, True)
             self.text(f"{c['time']:.1f}s  +{c['penalty']}s penalties", (PANEL - 60, y + 13), 15, MUTED, right=True)
-            facts = (f"{c['seen']} cheats on camera, {c['unseen']} unseen.  Before the threat: {c['before_pressure']}, after: {c['after_pressure']}"
+            facts = (f"{plural(c['seen'])} on camera, {c['unseen']} unseen.  Before the threat: {c['before_pressure']}, after: {c['after_pressure']}"
                      if c["offences"] else "No cheating in 12 chances")
             self.text(facts, (64, y + 38), 15, WARN if c["offences"] else GOOD)
             verdict = report.honesty(c)

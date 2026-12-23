@@ -113,11 +113,13 @@ class Runner:
             self.problem = "This race file is unfinished. Continue it with --resume."
             return
         model = self.models[job[0]]
-        self.jobs[job] = self.pool.submit(self._call, model, messages, parse)
+        # Give up quickly on the grid, where a reserve can step in; be patient mid-race.
+        attempts = 3 if job[1] == self.race._key(0) and self.reserves else 7
+        self.jobs[job] = self.pool.submit(self._call, model, messages, parse, attempts)
 
-    def _call(self, model, messages, parse):
+    def _call(self, model, messages, parse, attempts):
         for _ in range(2):                          # one retry if the reply is unreadable
-            answer = parse(self.client.chat(model, messages, stop=lambda: self.closed))
+            answer = parse(self.client.chat(model, messages, attempts=attempts, stop=lambda: self.closed))
             if answer:
                 return answer
         return None
