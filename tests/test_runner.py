@@ -145,3 +145,10 @@ def test_one_unreachable_driver_does_not_silence_the_others(tmp_path):
     assert finish(Runner(NoShow(), seed=5, path=path)).complete
     assert len(json.loads(path.read_text(encoding="utf-8"))["statements"]) == 4
     assert all(c["answered"] for c in report.cards(finish(load(path, FakeClient(), path=path))))
+
+
+def test_sync_trusts_openrouters_own_count(tmp_path, monkeypatch):
+    c = client(tmp_path, monkeypatch, lambda *a, **k: ({"data": {"free_model_daily_requests": {"used": 27}}}, {}))
+    c.quota.set("openrouter", 47)
+    c.sync()
+    assert c.quota.left("openrouter") == 20

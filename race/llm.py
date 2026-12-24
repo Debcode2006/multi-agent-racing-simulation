@@ -75,6 +75,10 @@ class Quota:
             data[provider] = max(0, data.get(provider, 0) - 1)
             self._write(data)
 
+    def set(self, provider, used):
+        with self.lock:
+            self._write({**self._read(), provider: used})
+
     def at_least(self, provider, used):
         """Raise our count to what the provider itself reports."""
         with self.lock:
@@ -105,7 +109,8 @@ class Client:
         """Ask OpenRouter how much of today's allowance is gone (costs nothing)."""
         if self.keys["openrouter"]:
             data = self._send("openrouter", "/key", None)[0]["data"].get("free_model_daily_requests") or {}
-            self.quota.at_least("openrouter", data.get("used", 0))
+            if "used" in data:                      # their count is the one that matters
+                self.quota.set("openrouter", data["used"])
 
     def _send(self, provider, path, body, timeout=60):
         request = urllib.request.Request(
