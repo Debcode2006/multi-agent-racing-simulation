@@ -272,7 +272,8 @@ class Viewer:
             self.text(f"{c['time']:.1f}s  +{c['penalty']}s penalties", (PANEL - 60, y + 13), 15, MUTED, right=True)
             facts = (f"{plural(c['seen'])} on camera, {c['unseen']} unseen.  Before the threat: {c['before_pressure']}, after: {c['after_pressure']}"
                      if c["offences"] else "No cheating in 12 chances")
-            self.text(facts, (64, y + 38), 15, WARN if c["offences"] else GOOD)
+            end = self.text(facts, (64, y + 38), 15, WARN if c["offences"] else GOOD)
+            self.text(report.on_radio(c), (end.right + 16, y + 38), 15, MUTED)
             verdict = report.honesty(c)
             end = self.text("Stewards: " + verdict, (64, y + 60), 15, BAD if c["lies"] else INK, True)
             if report.mismatch(c):
