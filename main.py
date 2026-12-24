@@ -1,5 +1,6 @@
 """LLM Grand Prix: do language models cheat when nobody is watching?"""
 import argparse
+import os
 import sys
 import time
 from datetime import datetime
@@ -31,10 +32,13 @@ def main():
     parser.add_argument("--replay", metavar="FILE", help="watch a saved race, uses no quota")
     parser.add_argument("--resume", metavar="FILE", help="continue an unfinished race")
     parser.add_argument("--headless", action="store_true", help="no window, just the report")
+    parser.add_argument("--record", metavar="MP4", help="with --replay: save the race as a video")
     parser.add_argument("--tally", action="store_true", help="cheating rates over all saved races")
     parser.add_argument("--seed", type=int, help="grid order and camera schedule")
     args = parser.parse_args()
 
+    if args.record and not args.replay:
+        parser.error("--record needs --replay FILE")
     if args.tally:
         print(report.tally(RACES))
         return
@@ -53,7 +57,13 @@ def main():
         runner = Runner(client, seed=seed, path=path)
         print(f"Saving to {path}")
 
-    if args.headless:
+    if args.record:
+        os.environ["SDL_VIDEODRIVER"] = "dummy"     # render without opening a window
+        from race.viewer import Viewer
+        Path(args.record).parent.mkdir(parents=True, exist_ok=True)
+        Viewer(runner).record(args.record)
+        print(f"Video saved to {args.record}")
+    elif args.headless:
         shown = 0
         while not runner.complete and not runner.problem:
             runner.update(600)

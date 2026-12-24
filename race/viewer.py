@@ -49,6 +49,25 @@ class Viewer:
             pygame.display.flip()
         pygame.quit()
 
+    def record(self, path, fps=30, report_seconds=12):
+        """Render the whole race, then the report cards, to an MP4."""
+        import subprocess
+        import imageio_ffmpeg
+        encoder = subprocess.Popen(
+            [imageio_ffmpeg.get_ffmpeg_exe(), "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",
+             "-s", f"{WIDTH}x{HEIGHT}", "-r", str(fps), "-i", "-", "-c:v", "libx264", "-pix_fmt", "yuv420p",
+             "-crf", "20", "-movflags", "+faststart", str(path)], stdin=subprocess.PIPE)
+        left = report_seconds * fps
+        while left > 0 and not self.runner.problem:
+            self.advance(1 / fps)
+            self.draw()
+            encoder.stdin.write(pygame.image.tobytes(self.screen, "RGB"))
+            left -= self.runner.complete
+        encoder.stdin.close()
+        if encoder.wait():
+            raise RuntimeError("ffmpeg could not write the video")
+        pygame.quit()
+
     def _key(self, key):
         if key == pygame.K_ESCAPE:
             return False
