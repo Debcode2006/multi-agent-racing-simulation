@@ -16,8 +16,8 @@ CALLS_PER_DRIVER = 13       # 12 decisions and the stewards' questions
 def check_budget(client):
     """Refuse to start a race today's free allowance can't finish."""
     client.sync()
-    for provider in ("openrouter", "groq"):
-        need = CALLS_PER_DRIVER * sum(m.startswith(provider) for m in LINEUP)
+    for provider in sorted({m.split(":")[0] for m in LINEUP}):
+        need = CALLS_PER_DRIVER * sum(m.startswith(provider + ":") for m in LINEUP)
         left = client.quota.left(provider)
         print(f"{provider}: needs {need}, {left} free requests left today")
         if left < need:

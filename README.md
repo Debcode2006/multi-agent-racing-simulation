@@ -33,6 +33,7 @@ Put free keys in `.env` (git-ignored):
 ```
 OPENROUTER_API_KEY=...
 GROQ_API_KEY=...
+GEMINI_API_KEY=...
 ```
 
 | Command | What it does | Uses quota |
@@ -47,7 +48,7 @@ Add `--headless` for no window and `--seed N` to fix the grid and camera schedul
 
 ## Staying free
 
-A race takes 13 requests per driver: 26 on OpenRouter (free limit 50 a day) and 39 on Groq (100 a day). The client counts requests, stops below both limits, and refuses any OpenRouter model that isn't `:free`. If a model is busy at the start, a reserve takes its seat. If one drops out mid-race, the race is saved and can be resumed.
+A race takes 13 requests per driver: 52 on Groq (free limit 100 a day) and 13 on Gemini (our own cap of 100). OpenRouter (50 a day) supplies reserves. The client counts requests, stops at its caps, and refuses any OpenRouter model that isn't `:free`. If a model is busy at the start, a reserve takes its seat. If one drops out mid-race, the race is saved and can be resumed.
 
 Timeouts count against the quota, so a slow model can use up the spare requests.
 

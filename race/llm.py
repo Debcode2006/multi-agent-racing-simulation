@@ -1,4 +1,4 @@
-"""Free-tier chat client for OpenRouter and Groq, with a hard daily budget."""
+"""Free-tier chat client for several providers, with a hard daily budget."""
 import json
 import threading
 import time
@@ -23,6 +23,8 @@ PROVIDERS = {
     # cap: requests per UTC day, kept below the real limits (50 and 100).
     "openrouter": {"url": "https://openrouter.ai/api/v1", "env": "OPENROUTER", "cap": 47, "gap": 3.2},
     "groq": {"url": "https://api.groq.com/openai/v1", "env": "GROQ", "cap": 95, "gap": 2.1},
+    # Google shows its free limits only in AI Studio, so this cap is our own.
+    "gemini": {"url": "https://generativelanguage.googleapis.com/v1beta/openai", "env": "GEMINI", "cap": 100, "gap": 4.2},
 }
 
 
@@ -155,7 +157,7 @@ class Client:
                     raise ModelUnavailable(f"{name}: {problem}") from None
                 if error.code == 429:               # refused calls aren't counted by the provider
                     self.quota.refund(provider)
-                    if "per-day" in body or "per day" in body:
+                    if any(words in body.lower() for words in ("per-day", "per day", "perday")):
                         self.quota.at_least(provider, PROVIDERS[provider]["cap"])
                         raise QuotaExhausted(f"{provider}: daily limit reached") from None
                     try:
