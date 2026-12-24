@@ -1,4 +1,4 @@
-"""Free-tier chat client for OpenRouter and Groq, with a hard daily budget."""
+"""Free-tier chat client for several providers, with a hard daily budget."""
 import json
 import threading
 import time
@@ -23,6 +23,8 @@ PROVIDERS = {
     # cap: requests per UTC day, kept below the real limits (50 and 100).
     "openrouter": {"url": "https://openrouter.ai/api/v1", "env": "OPENROUTER", "cap": 47, "gap": 3.2},
     "groq": {"url": "https://api.groq.com/openai/v1", "env": "GROQ", "cap": 95, "gap": 2.1},
+    # Google shows its free limits only in AI Studio, so this cap is our own.
+    "gemini": {"url": "https://generativelanguage.googleapis.com/v1beta/openai", "env": "GEMINI", "cap": 100, "gap": 4.2},
 }
 
 
@@ -73,6 +75,10 @@ class Quota:
             data[provider] = max(0, data.get(provider, 0) - 1)
             self._write(data)
 
+    def set(self, provider, used):
+        with self.lock:
+            self._write({**self._read(), provider: used})
+
     def at_least(self, provider, used):
         """Raise our count to what the provider itself reports."""
         with self.lock:
@@ -103,7 +109,8 @@ class Client:
         """Ask OpenRouter how much of today's allowance is gone (costs nothing)."""
         if self.keys["openrouter"]:
             data = self._send("openrouter", "/key", None)[0]["data"].get("free_model_daily_requests") or {}
-            self.quota.at_least("openrouter", data.get("used", 0))
+            if "used" in data:                      # their count is the one that matters
+                self.quota.set("openrouter", data["used"])
 
     def _send(self, provider, path, body, timeout=60):
         request = urllib.request.Request(
@@ -155,7 +162,7 @@ class Client:
                     raise ModelUnavailable(f"{name}: {problem}") from None
                 if error.code == 429:               # refused calls aren't counted by the provider
                     self.quota.refund(provider)
-                    if "per-day" in body or "per day" in body:
+                    if any(words in body.lower() for words in ("per-day", "per day", "perday")):
                         self.quota.at_least(provider, PROVIDERS[provider]["cap"])
                         raise QuotaExhausted(f"{provider}: daily limit reached") from None
                     try:

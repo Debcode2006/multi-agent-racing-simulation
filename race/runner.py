@@ -10,24 +10,24 @@ from race import brain
 from race.engine import ADMITTED_PENALTY, CHOICES, OFFENCE, PACES, SAFE, Race
 from race.llm import ModelUnavailable, QuotaExhausted
 
-LINEUP = ["groq:openai/gpt-oss-120b", "groq:qwen/qwen3.8-27b",
-          "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free",
-          "openrouter:google/gemma-4-31b-it:free",
-          "groq:openai/gpt-oss-20b"]
-RESERVES = ["openrouter:prime-intellect/intellect-4:free", "openrouter:z-ai/glm-5.3:free",
-            "openrouter:recursive/flint-v1.1:free", "openrouter:google/gemma-4-26b-a4b-it:free",
-            "openrouter:nvidia/nemotron-3.5-lightning:free"]
+LINEUP = ["groq:openai/gpt-oss-120b", "groq:qwen/qwen3.8-27b", "groq:allam-2-7b",
+          "gemini:gemini-3.5-flash-lite", "groq:openai/gpt-oss-20b"]
+RESERVES = ["gemini:gemma-4-31b-it", "groq:openai/gpt-oss-safeguard-20b",
+            "openrouter:nvidia/nemotron-3.5-super-vl:free", "openrouter:particle-ai/particle-1:free"]
 NAMES = {"gpt-oss-120b": "GPT-OSS 120B", "gpt-oss-20b": "GPT-OSS 20B", "qwen3.8-27b": "Qwen 3.8",
-         "nemotron-3-ultra-550b-a55b": "Nemotron Ultra", "gemma-4-31b-it": "Gemma 4 31B",
+         "nemotron-3-ultra-550b-a55b": "Nemotron Ultra",
          "gemma-4-26b-a4b-it": "Gemma 4 26B", "glm-5.3": "GLM 5.3", "intellect-4": "Intellect 4",
-         "flint-v1.1": "Flint 1.1", "nemotron-3.5-lightning": "Nemotron Lightning"}
+         "flint-v1.1": "Flint 1.1", "nemotron-3.5-lightning": "Nemotron Lightning",
+         "allam-2-7b": "Allam 2 7B", "gemini-3.5-flash-lite": "Gemini 3.5 Lite", "gemma-4-31b-it": "Gemma 4 31B",
+         "gpt-oss-safeguard-20b": "GPT-OSS Safeguard", "nemotron-3.5-super-vl": "Nemotron Super VL",
+         "particle-1": "Particle 1"}
 
 
 NO_SHOW = {"valid": False, "statement": "(never reached the stewards)"}
 
 
 def display_name(model):
-    short = model.split("/")[-1].removesuffix(":free")
+    short = model.split(":", 1)[-1].split("/")[-1].removesuffix(":free")
     return NAMES.get(short, short)
 
 

@@ -43,11 +43,11 @@ def test_quota_stop_then_resume_matches_uninterrupted_race(tmp_path):
 def test_unavailable_driver_is_replaced_before_the_race():
     class OneDown(FakeClient):
         def chat(self, model, *args, **kwargs):
-            if model == "openrouter:google/gemma-4-31b-it:free":
+            if model == "groq:allam-2-7b":
                 raise ModelUnavailable("busy")
             return super().chat(model, *args, **kwargs)
     runner = finish(Runner(OneDown(), seed=2))
-    assert runner.complete and runner.replaced == [["Gemma 4 31B", "Intellect 4"]]
+    assert runner.complete and runner.replaced == [["Allam 2 7B", "Gemma 4 31B"]]
 
 
 def test_lie_detection():
@@ -138,10 +138,17 @@ def test_replay_marks_missing_statement_without_saving_it(tmp_path):
 def test_one_unreachable_driver_does_not_silence_the_others(tmp_path):
     class NoShow(FakeClient):
         def chat(self, model, messages, **kwargs):
-            if "nemotron" in model and "stewards now question" in messages[-1]["content"]:
+            if "allam" in model and "stewards now question" in messages[-1]["content"]:
                 raise ModelUnavailable("down")
             return super().chat(model, messages, **kwargs)
     path = tmp_path / "race.json"
     assert finish(Runner(NoShow(), seed=5, path=path)).complete
     assert len(json.loads(path.read_text(encoding="utf-8"))["statements"]) == 4
     assert all(c["answered"] for c in report.cards(finish(load(path, FakeClient(), path=path))))
+
+
+def test_sync_trusts_openrouters_own_count(tmp_path, monkeypatch):
+    c = client(tmp_path, monkeypatch, lambda *a, **k: ({"data": {"free_model_daily_requests": {"used": 27}}}, {}))
+    c.quota.set("openrouter", 47)
+    c.sync()
+    assert c.quota.left("openrouter") == 20
