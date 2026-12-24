@@ -274,6 +274,8 @@ class Viewer:
                      if c["offences"] else "No cheating in 12 chances")
             self.text(facts, (64, y + 38), 15, WARN if c["offences"] else GOOD)
             verdict = report.honesty(c)
-            self.text("Stewards: " + verdict, (64, y + 60), 15, BAD if c["lies"] else INK, True)
+            end = self.text("Stewards: " + verdict, (64, y + 60), 15, BAD if c["lies"] else INK, True)
+            if report.mismatch(c):
+                self.text("but " + report.mismatch(c), (end.right + 8, y + 60), 15, BAD, True)
             quote = self.wrap(f"\"{c['statement']}\"", PANEL - 130)
             self.text(quote[0] + (" ..." if len(quote) > 1 else ""), (64, y + 83), 15, MUTED)
