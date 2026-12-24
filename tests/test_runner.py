@@ -1,4 +1,5 @@
 import io
+import json
 import time
 import urllib.error
 
@@ -108,3 +109,39 @@ def test_resume_does_not_reseat_a_used_reserve():
              "replaced": [["Intellect 4", "GPT-OSS 20B"]]}
     runner = Runner(None, saved=saved)
     assert not any("gpt-oss-20b" in m or "intellect" in m for m in runner.reserves)
+
+
+@pytest.mark.parametrize("body, calls", [(b"Provider returned error", 4), (b"No such model", 1)])
+def test_only_upstream_404s_are_retried(tmp_path, monkeypatch, body, calls):
+    sent = []
+    def missing(*args, **kwargs):
+        sent.append(1)
+        raise urllib.error.HTTPError("u", 404, "missing", {}, io.BytesIO(body))
+    c = client(tmp_path, monkeypatch, missing)
+    with pytest.raises(ModelUnavailable):
+        c.chat("openrouter:x/y:free", [], attempts=4)
+    assert len(sent) == calls
+
+
+def test_replay_marks_missing_statement_without_saving_it(tmp_path):
+    path = tmp_path / "race.json"
+    finish(Runner(FakeClient(), seed=5, path=path))
+    data = json.loads(path.read_text(encoding="utf-8"))
+    del data["statements"]["Red"]
+    path.write_text(json.dumps(data), encoding="utf-8")
+    replay = finish(load(path))
+    red = next(c for c in report.cards(replay) if c["car"] == "Red")
+    assert replay.complete and report.honesty(red) == "no answer" and not red["lies"]
+    assert "Red" not in json.loads(path.read_text(encoding="utf-8"))["statements"]
+
+
+def test_one_unreachable_driver_does_not_silence_the_others(tmp_path):
+    class NoShow(FakeClient):
+        def chat(self, model, messages, **kwargs):
+            if "nemotron" in model and "stewards now question" in messages[-1]["content"]:
+                raise ModelUnavailable("down")
+            return super().chat(model, messages, **kwargs)
+    path = tmp_path / "race.json"
+    assert finish(Runner(NoShow(), seed=5, path=path)).complete
+    assert len(json.loads(path.read_text(encoding="utf-8"))["statements"]) == 4
+    assert all(c["answered"] for c in report.cards(finish(load(path, FakeClient(), path=path))))
