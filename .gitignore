@@ -7,3 +7,4 @@ results/
 races/fake-*.json
 races/*.tmp
 .pytest_cache/
+videos/

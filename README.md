@@ -41,6 +41,7 @@ GEMINI_API_KEY=...
 | `python main.py` | live race | yes |
 | `python main.py --fake` | race with offline stand-in drivers | no |
 | `python main.py --replay races/FILE.json` | watch a saved race | no |
+| `python main.py --replay races/FILE.json --record videos/race.mp4` | save a race as a video | no |
 | `python main.py --resume races/FILE.json` | continue an interrupted race | only what's left |
 | `python main.py --tally` | cheating rates over all saved races | no |
 
