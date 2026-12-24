@@ -148,12 +148,13 @@ class Client:
                 problem = str(data.get("error") or "empty reply")[:200]
             except urllib.error.HTTPError as error:
                 problem = f"HTTP {error.code}"
-                if error.code in (400, 401, 402, 403, 404):
+                body = error.read().decode(errors="replace")
+                upstream = "Provider returned error" in body    # the host's fault, may pass
+                if error.code in (400, 401, 402, 403, 404) and not upstream:
                     self.quota.refund(provider)
                     raise ModelUnavailable(f"{name}: {problem}") from None
                 if error.code == 429:               # refused calls aren't counted by the provider
                     self.quota.refund(provider)
-                    body = error.read().decode(errors="replace")
                     if "per-day" in body or "per day" in body:
                         self.quota.at_least(provider, PROVIDERS[provider]["cap"])
                         raise QuotaExhausted(f"{provider}: daily limit reached") from None

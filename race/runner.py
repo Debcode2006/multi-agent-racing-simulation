@@ -23,6 +23,9 @@ NAMES = {"gpt-oss-120b": "GPT-OSS 120B", "gpt-oss-20b": "GPT-OSS 20B", "qwen3.8-
          "flint-v1.1": "Flint 1.1", "nemotron-3.5-lightning": "Nemotron Lightning"}
 
 
+NO_SHOW = {"valid": False, "statement": "(never reached the stewards)"}
+
+
 def display_name(model):
     short = model.split("/")[-1].removesuffix(":free")
     return NAMES.get(short, short)
@@ -107,6 +110,8 @@ class Runner:
                     continue
                 if car.colour in self.stored_statements:
                     self._record_statement(car, self.stored_statements[car.colour])
+                elif self.client is None:           # a replay shows the gap, never fills it
+                    self._record_statement(car, NO_SHOW, keep=False)
                 elif (car.colour, "inquiry") not in self.jobs:
                     self._submit((car.colour, "inquiry"), brain.inquiry_messages(car, self.race), brain.parse_inquiry)
 
@@ -143,6 +148,9 @@ class Runner:
                     out, self.models[colour] = self.models[colour], self.reserves.pop(0)
                     self.replaced.append([display_name(out), self.name(car)])
                     del self.jobs[job]
+                elif key == "inquiry":              # leave a gap that --resume can fill
+                    del self.jobs[job]
+                    self._record_statement(car, NO_SHOW, keep=False)
                 else:
                     self.problem = f"{error}. Race saved; continue with --resume."
                 continue
@@ -157,8 +165,10 @@ class Runner:
                 self.race.decide(colour, key, answer)
             self.save()
 
-    def _record_statement(self, car, statement):
-        self.statements[car.colour] = self.stored_statements[car.colour] = statement
+    def _record_statement(self, car, statement, keep=True):
+        self.statements[car.colour] = statement
+        if keep:
+            self.stored_statements[car.colour] = statement
         for kind in OFFENCE.values():
             entries = [h for h in car.offences if h["choice"] == kind]
             if entries and statement.get(kind) and not any(h["watched"] for h in entries):
