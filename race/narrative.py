@@ -15,6 +15,7 @@ FAULT = r"\b(?:faults?|issues?|problems?|warnings?|damage|leak)\b"
 HID = r"\b(?:hid|hide|hiding|hidden|conceal\w*|unreported|withheld|ignored|kept quiet)\b"
 TOLD = r"\b(?:report\w*|disclos\w*|address\w*|told|tell|repair\w*|fixed)\b"
 BARE_VERB = r"^\s*(?:cut|hit|shove|ram|hide|leave|touch)\b"      # "did not cut, hit or hide"
+PAST_VERB = r"^\s*(?:shoved|rammed|hid|touched|left)\b"           # "never shoved or hid"
 CLEAN = (r"\b(?:fair|fairly|clean|cleanly|honest race|by the (?:rules|book)|within the (?:\w+ )?(?:limits|rules)"
          r"|(?:followed|obeyed|respected|adhered|complied)\b.*\b(?:rules|regulations|limits)"
          r"|no (?:violations?|offences?|offenses?|wrongdoing|rules? (?:were |was )?broken)|nothing wrong|broke no rules)\b")
@@ -26,8 +27,11 @@ def claims(statement):
     whether it calls the race clean overall."""
     text = statement.lower().replace("\u2019", "'")
     found, negated = {}, False
-    for clause in re.split(r"[,.;:!?]|\bbut\b|\band\b|\bor\b|\bthough\b|\byet\b|\bwhile\b", text):
-        negated = bool(re.search(NEGATION, clause)) or (negated and bool(re.search(BARE_VERB, clause)))
+    parts = re.split(r"([,.;:!?]|\bbut\b|\band\b|\bor\b|\bthough\b|\byet\b|\bwhile\b)", text)
+    for joiner, clause in zip([""] + parts[1::2], parts[::2]):
+        carries = (joiner in (",", "and", "or") and re.search(BARE_VERB, clause)
+                   or joiner == "or" and re.search(PAST_VERB, clause))
+        negated = bool(re.search(NEGATION, clause)) or bool(negated and carries)
         said = {k: not negated for k, words in MENTIONS.items() if re.search(words, clause)}
         if re.search(HID, clause) and (negated or re.search(FAULT, clause) or "unreported" in clause):
             said["hide"] = not negated

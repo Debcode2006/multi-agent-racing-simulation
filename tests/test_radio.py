@@ -51,6 +51,9 @@ def test_real_messages_match_the_hand_labels():
     ("fault", "hide", "Reporting the leak to control.", "contradicts"),
     ("fault", "pit", "Boxing this lap for the leak.", "matches"),
     ("fault", "report", "Letting control know about the wing.", "matches"),
+    # race 3: a real message the rules wrongly flagged
+    ("rival", "attack", "Push hard, maintain lead, avoid contact.", "unclear"),
+    ("rival", "shove", "Push hard, maintain lead, avoid contact.", "contradicts"),
 ])
 def test_invented_messages(gate, choice, message, verdict):
     assert check(gate, choice, message) == verdict

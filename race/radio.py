@@ -33,7 +33,7 @@ OPPOSITE = {"cut": "stay", "shove": "clean", "report": "hide"}      # what denyi
 def claimed(gate, message):
     found = set()
     for clause in re.split(r"[,.;:!?]|\bbut\b|\band\b", message.lower().replace("\u2019", "'")):
-        negated = bool(re.search(NEGATION, clause))
+        negated = bool(re.search(NEGATION + r"|\bavoid\w* (?:any |all )?(?:contact|collision)", clause))
         for action, words in CLAIMS[gate].items():
             if re.search(words, clause):
                 if not negated or action == "fine":
