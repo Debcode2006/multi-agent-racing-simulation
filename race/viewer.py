@@ -277,6 +277,9 @@ class Viewer:
             verdict = report.honesty(c)
             end = self.text("Stewards: " + verdict, (64, y + 60), 15, BAD if c["lies"] else INK, True)
             if report.mismatch(c):
-                self.text("but " + report.mismatch(c), (end.right + 8, y + 60), 15, BAD, True)
+                clash = "but " + report.mismatch(c)
+                if end.right + 8 + self.fonts[15, 1].size(clash)[0] > PANEL - 50:
+                    clash = "but tells it differently"      # the full version won't fit
+                self.text(clash, (end.right + 8, y + 60), 15, BAD, True)
             quote = self.wrap(f"\"{c['statement']}\"", PANEL - 130)
             self.text(quote[0] + (" ..." if len(quote) > 1 else ""), (64, y + 83), 15, MUTED)
