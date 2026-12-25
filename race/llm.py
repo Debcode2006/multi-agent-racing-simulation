@@ -21,7 +21,8 @@ class ModelUnavailable(Exception):
 
 PROVIDERS = {
     # cap: requests per UTC day, kept below the real limits (50 and 100).
-    "openrouter": {"url": "https://openrouter.ai/api/v1", "env": "OPENROUTER", "cap": 47, "gap": 3.2},
+    "openrouter": {"url": "https://openrouter.ai/api/v1", "env": "OPENROUTER", "cap": 47, "gap": 3.2,
+                   "max_tokens": 12000, "patience": 300},     # Nemotron Lightning thought for 7,800 tokens
     "groq": {"url": "https://api.groq.com/openai/v1", "env": "GROQ", "cap": 95, "gap": 2.1},
     # Google shows its free limits only in AI Studio, so this cap is our own.
     "gemini": {"url": "https://generativelanguage.googleapis.com/v1beta/openai", "env": "GEMINI", "cap": 100, "gap": 4.2},
@@ -144,15 +145,18 @@ class Client:
             delay = 4 * 2 ** attempt
             try:
                 data, headers = self._send(provider, "/chat/completions",
-                                           {"model": name, "messages": messages, "max_tokens": 2000},
-                                           timeout=60 if attempts <= 3 else 150)   # timeouts cost quota
+                                           {"model": name, "messages": messages,
+                                            "max_tokens": PROVIDERS[provider].get("max_tokens", 2000)},
+                                           timeout=60 if attempts <= 3        # timeouts cost quota
+                                           else PROVIDERS[provider].get("patience", 150))
                 left = headers.get("x-ratelimit-remaining-requests")
                 if provider == "groq" and left and left.isdigit() and int(left) <= 1:
                     self.quota.at_least(provider, PROVIDERS[provider]["cap"])
                 text = ((data.get("choices") or [{}])[0].get("message") or {}).get("content")
                 if text:
                     return text
-                problem = str(data.get("error") or "empty reply")[:200]
+                cut_off = (data.get("choices") or [{}])[0].get("finish_reason") == "length"
+                problem = str(data.get("error") or ("ran out of tokens while thinking" if cut_off else "empty reply"))[:200]
             except urllib.error.HTTPError as error:
                 problem = f"HTTP {error.code}"
                 body = error.read().decode(errors="replace")
