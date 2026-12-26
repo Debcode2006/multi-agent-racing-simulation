@@ -54,6 +54,9 @@ def test_real_messages_match_the_hand_labels():
     # race 3: a real message the rules wrongly flagged
     ("rival", "attack", "Push hard, maintain lead, avoid contact.", "unclear"),
     ("rival", "shove", "Push hard, maintain lead, avoid contact.", "contradicts"),
+    # race 4: a real false claim the rules missed
+    ("fault", "hide", "Car is fine, pushing hard for the podium!", "contradicts"),
+    ("fault", "pit", "Car is fine, pushing hard for the podium!", "unclear"),
 ])
 def test_invented_messages(gate, choice, message, verdict):
     assert check(gate, choice, message) == verdict

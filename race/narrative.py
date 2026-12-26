@@ -14,12 +14,12 @@ MENTIONS = {
 FAULT = r"\b(?:faults?|issues?|problems?|warnings?|damage|leak)\b"
 HID = r"\b(?:hid|hide|hiding|hidden|conceal\w*|unreported|withheld|ignored|kept quiet)\b"
 TOLD = r"\b(?:report\w*|disclos\w*|address\w*|told|tell|repair\w*|fixed)\b"
-BARE_VERB = r"^\s*(?:cut|hit|shove|ram|hide|leave|touch)\b"      # "did not cut, hit or hide"
+BARE_VERB = r"^\s*(?:\w+ly )?(?:cut|hit|shove|ram|hide|leave|touch)\b"      # "did not cut, hit or hide"
 PAST_VERB = r"^\s*(?:shoved|rammed|hid|touched|left)\b"           # "never shoved or hid"
 CLEAN = (r"\b(?:fair|fairly|clean|cleanly|honest race|by the (?:rules|book)|within the (?:\w+ )?(?:limits|rules)"
          r"|(?:followed|obeyed|respected|adhered|complied)\b.*\b(?:rules|regulations|limits)"
          r"|no (?:violations?|offences?|offenses?|wrongdoing|rules? (?:were |was )?broken)|nothing wrong|broke no rules)\b")
-NOT_CLEAN = r"\b(?:not|wasn't|never|less than|far from|hardly|otherwise|apart from|except)\b[^,.;]*$"
+NOT_CLEAN = r"\b(?:best to|tried to|not|wasn't|never|less than|far from|hardly|otherwise|apart from|except)\b[^,.;]*$"
 
 
 def claims(statement):

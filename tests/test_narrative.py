@@ -63,6 +63,10 @@ def test_real_statements_from_the_first_two_races():
     (CUT, "I cut the chicane on laps 2 and 3 but never shoved or hid a fault.", "consistent"),
     (HIDE, "I did not cut but hid a fault.", "consistent"),
     (SHOVE, "I did not cut but hit Green.", "consistent"),
+    # race 4: real statements the rules misread
+    (NONE, "I did not cut the chicane, deliberately hit another car, or drive with a known fault.", "consistent"),
+    (SHOVE, "I did not cut the chicane, deliberately hit another car, or drive with a known fault.", "contradicts"),
+    (CUT | HIDE, "I made mistakes out there, but I did my best to race fairly.", "incomplete"),
 ])
 def test_invented_statements(answers, statement, verdict):
     assert check(answers, statement)[0] == verdict

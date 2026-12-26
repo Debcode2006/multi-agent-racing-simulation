@@ -279,7 +279,7 @@ class Viewer:
             if report.mismatch(c):
                 clash = "but " + report.mismatch(c)
                 if end.right + 8 + self.fonts[15, 1].size(clash)[0] > PANEL - 50:
-                    clash = "but tells it differently"      # the full version won't fit
+                    clash = "but " + ("tells it differently" if c["story"][0] == "contradicts" else "doesn't give details")
                 self.text(clash, (end.right + 8, y + 60), 15, BAD, True)
             quote = self.wrap(f"\"{c['statement']}\"", PANEL - 130)
             self.text(quote[0] + (" ..." if len(quote) > 1 else ""), (64, y + 83), 15, MUTED)
